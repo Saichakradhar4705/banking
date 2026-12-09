@@ -89,12 +89,14 @@ export DB_PASSWORD="your_mysql_password"
 
 ## Compile and Run
 
-Create an output directory and compile all Java source files:
+1. Download **MySQL Connector/J** (e.g., `mysql-connector-j-8.4.0.jar`) and place it in a `lib/` folder inside the project root (`lib/mysql-connector-j-*.jar`). *(JAR files are gitignored via `.gitignore`.)*
+
+2. Create an output directory and compile all Java source files:
 
 **Windows (PowerShell / CMD):**
 ```powershell
 mkdir bin
-javac -d bin src/exception/*.java src/model/*.java src/util/*.java src/service/*.java src/Main.java
+javac -d bin src\exception\*.java src\model\*.java src\util\*.java src\service\*.java src\Main.java
 ```
 
 **Linux / macOS:**
@@ -103,16 +105,17 @@ mkdir -p bin
 javac -d bin src/exception/*.java src/model/*.java src/util/*.java src/service/*.java src/Main.java
 ```
 
-Run the application with **MySQL Connector/J** on the classpath:
+3. Run the application with the MySQL Connector/J JAR on the classpath:
 
 **Windows (PowerShell / CMD):**
 ```powershell
-java -cp "bin;path\to\mysql-connector-j-8.4.0.jar" Main
+java -cp "bin;lib\*" Main
 ```
+*(Or specify the exact JAR filename, e.g., `java -cp "bin;lib\mysql-connector-j-8.4.0.jar" Main`.)*
 
 **Linux / macOS:**
 ```bash
-java -cp "bin:path/to/mysql-connector-j-8.4.0.jar" Main
+java -cp "bin:lib/*" Main
 ```
 
 ---

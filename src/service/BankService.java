@@ -32,8 +32,10 @@ public class BankService {
             "INSERT INTO accounts (holder_name, account_type, balance) VALUES (?, ?, ?)";
     private static final String SQL_SELECT_ACCOUNT_FOR_UPDATE =
             "SELECT balance FROM accounts WHERE account_id = ? FOR UPDATE";
-    private static final String SQL_UPDATE_BALANCE =
+    private static final String SQL_CREDIT_BALANCE =
             "UPDATE accounts SET balance = balance + ? WHERE account_id = ?";
+    private static final String SQL_DEBIT_BALANCE =
+            "UPDATE accounts SET balance = balance - ? WHERE account_id = ?";
     private static final String SQL_INSERT_TRANSACTION =
             "INSERT INTO transactions (account_id, txn_type, amount, remarks) VALUES (?, ?, ?, ?)";
     private static final String SQL_SELECT_ACCOUNT_DETAILS =
@@ -122,7 +124,7 @@ public class BankService {
             conn.setAutoCommit(false);
             try {
                 lockAndFetchBalance(conn, accountId);
-                updateBalance(conn, accountId, depositAmount);
+                creditBalance(conn, accountId, depositAmount);
                 insertTransaction(conn, accountId, "DEPOSIT", depositAmount, "Cash deposit");
                 conn.commit();
             } catch (SQLException | RuntimeException e) {
@@ -159,8 +161,8 @@ public class BankService {
                                     accountId, currentBalance, withdrawAmount));
                 }
 
-                updateBalance(conn, accountId, withdrawAmount.negate());
-                insertTransaction(conn, accountId, "WITHDRAW", withdrawAmount, "Cash withdrawal");
+                debitBalance(conn, accountId, withdrawAmount);
+                insertTransaction(conn, accountId, "WITHDRAWAL", withdrawAmount, "Cash withdrawal");
                 conn.commit();
             } catch (InsufficientBalanceException | SQLException | RuntimeException e) {
                 rollbackQuietly(conn, e);
@@ -210,8 +212,8 @@ public class BankService {
                                     fromAccountId, senderBalance, transferAmount));
                 }
 
-                updateBalance(conn, fromAccountId, transferAmount.negate());
-                updateBalance(conn, toAccountId, transferAmount);
+                debitBalance(conn, fromAccountId, transferAmount);
+                creditBalance(conn, toAccountId, transferAmount);
 
                 insertTransaction(conn, fromAccountId, "TRANSFER_OUT", transferAmount,
                         "Transfer to account #" + toAccountId);
@@ -295,16 +297,25 @@ public class BankService {
             ps.setInt(1, accountId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) {
-                    throw new IllegalArgumentException("Account not found with ID: " + accountId);
+                    throw new SQLException("Account not found with ID: " + accountId, "02000");
                 }
                 return rs.getBigDecimal("balance");
             }
         }
     }
 
-    private void updateBalance(Connection conn, int accountId, BigDecimal delta) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement(SQL_UPDATE_BALANCE)) {
-            ps.setBigDecimal(1, delta);
+    private void creditBalance(Connection conn, int accountId, BigDecimal amount) throws SQLException {
+        applyBalanceUpdate(conn, SQL_CREDIT_BALANCE, accountId, amount);
+    }
+
+    private void debitBalance(Connection conn, int accountId, BigDecimal amount) throws SQLException {
+        applyBalanceUpdate(conn, SQL_DEBIT_BALANCE, accountId, amount);
+    }
+
+    private void applyBalanceUpdate(Connection conn, String sql, int accountId, BigDecimal amount)
+            throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setBigDecimal(1, amount);
             ps.setInt(2, accountId);
             int rowsAffected = ps.executeUpdate();
             if (rowsAffected != 1) {

@@ -5,7 +5,11 @@ out/
 
 # IDE configuration
 .idea/
+.vscode/
 *.iml
+
+# Packaged JARs (place your local mysql-connector-j-*.jar inside lib/ without committing it)
+*.jar
 
 # Local environment secrets
 .env
