@@ -1,0 +1,11 @@
+# Compiled Java class files and build outputs
+*.class
+bin/
+out/
+
+# IDE configuration
+.idea/
+*.iml
+
+# Local environment secrets
+.env
